@@ -42,9 +42,9 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             for (int i = 0; i < _keyValueList.Count; i++)
             {
                 SerializableKeyValue<TKey, TValue> pair = _keyValueList[i];
-                if (pair == null)
+                if (pair == null || pair.Key is null)
                 {
-                    Debug.LogWarning("SerializableDictionary에서 비어 있는 항목을 건너뛰었습니다.");
+                    Debug.LogWarning("SerializableDictionary에서 항목이나 키가 비어 있어 건너뛰었습니다.");
                     continue;
                 }
 

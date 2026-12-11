@@ -6,7 +6,6 @@ using Unity.Scripting.LifecycleManagement;
 
 namespace PJDev.DevelopKit.BasicTemplate.Editors
 {
-    [InitializeOnLoad]
 #if UNITY_6000_5_OR_NEWER
     [AutoStaticsCleanup]
 #endif
@@ -14,17 +13,13 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
     {
         private static bool initialized;
 
-        static CDebugTagFilterSetup()
-        {
-            EnsureInitialized();
-        }
-
         [InitializeOnEnterPlayMode]
         private static void OnEnterPlayMode()
         {
             EnsureInitialized();
         }
 
+        [InitializeOnLoadMethod]
         internal static void EnsureInitialized()
         {
             if (initialized)

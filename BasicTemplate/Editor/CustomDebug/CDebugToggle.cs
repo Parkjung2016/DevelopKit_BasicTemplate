@@ -13,8 +13,6 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         private const string MENU_PATH = "PJDev/Toggle Debug Logs";
         private const int MenuPriority = -9599;
 
-        private static bool prevToggle;
-
         static CDebugToggle()
         {
             BuildPlayerWindow.RegisterBuildPlayerHandler(OnBuildPlayer);
@@ -23,7 +21,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
 
         private static void OnBuildPlayer(BuildPlayerOptions options)
         {
-            prevToggle = IsSymbolEnabled();
+            bool prevToggle = IsSymbolEnabled();
             bool enableLogs = EditorUtility.DisplayDialog(
                 "Enable Debug Logs",
                 "빌드에서 PJDev.CDebug를 활성화하시겠습니까?",

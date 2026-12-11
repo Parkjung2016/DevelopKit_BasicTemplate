@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
-using System.Runtime.Serialization.Formatters.Binary;
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime
 {
@@ -9,25 +9,35 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
     public static class ClassExtensions
     {
         /// <summary>
-        /// 직렬화 가능한 객체를 깊은 복사합니다. 큰 객체나 반복 호출에는 전용 복사 코드를 권장합니다.
+        /// 직렬화 가능한 객체를 복사합니다. 공유 참조와 순환 참조도 유지합니다.
         /// </summary>
-        [Obsolete("이 메서드는 BinaryFormatter를 사용하므로 신뢰할 수 있는 런타임 객체에만 사용하세요.")]
-        public static T DeepCopy<T>(this T value) where T : class
+        public static T DeepCopy<T>(this T value) where T : class =>
+            DeepCopy(value, null);
+
+        /// <summary>멤버의 선언 타입과 실제 타입이 다르면 필요한 실제 타입을 함께 넘깁니다.</summary>
+        public static T DeepCopy<T>(this T value, IEnumerable<Type> knownTypes) where T : class
         {
             if (value == null)
                 return null;
 
             Type type = value.GetType();
-            if (!type.IsSerializable || typeof(ISerializable).IsAssignableFrom(type))
+            if (!Attribute.IsDefined(type, typeof(SerializableAttribute), false)
+                && !type.IsArray)
                 return null;
 
-#pragma warning disable SYSLIB0011
+            if (value is ISerializable)
+                return null;
+
+            var serializer = new DataContractSerializer(type, new DataContractSerializerSettings
+            {
+                KnownTypes = knownTypes,
+                PreserveObjectReferences = true,
+                MaxItemsInObjectGraph = int.MaxValue
+            });
             using var stream = new MemoryStream();
-            var formatter = new BinaryFormatter();
-            formatter.Serialize(stream, value);
+            serializer.WriteObject(stream, value);
             stream.Position = 0;
-            return (T)formatter.Deserialize(stream);
-#pragma warning restore SYSLIB0011
+            return (T)serializer.ReadObject(stream);
         }
     }
 }

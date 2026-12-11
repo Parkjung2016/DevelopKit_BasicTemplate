@@ -6,6 +6,9 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityAddressables = UnityEngine.AddressableAssets.Addressables;
 using UnityEngine.ResourceManagement.AsyncOperations;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem.Addressables
 {
@@ -33,6 +36,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem.Addressables
     /// Addressable Prefab을 한 번 로드한 뒤 인스턴스를 재사용합니다.
     /// 모든 API는 Unity 메인 스레드에서 사용해야 합니다.
     /// </summary>
+    // 오브젝트와 리소스 해제는 기존 풀 초기화 콜백에서 처리합니다.
+#if UNITY_6000_5_OR_NEWER
+    [NoAutoStaticsCleanup]
+#endif
     public static class AddressablePrefabPool
     {
         private const int DefaultMaxSize = 128;

@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem
 {
@@ -23,6 +26,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem
     }
 
     /// <summary>Prefab별 GameObjectPool을 필요할 때 만들고 공유합니다.</summary>
+    // 오브젝트와 리소스 해제는 기존 풀 초기화 콜백에서 처리합니다.
+#if UNITY_6000_5_OR_NEWER
+    [NoAutoStaticsCleanup]
+#endif
     public static class PrefabPool
     {
         private const int DefaultMaxSize = 128;
@@ -51,16 +58,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem
             if (prefab == null)
                 throw new ArgumentNullException(nameof(prefab));
 
-            var instance = Spawn(
-                prefab,
-                prefab.transform.position,
-                prefab.transform.rotation,
-                parent);
-
-            if (parent != null)
-                instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            
-            return instance;
+            return GetOrCreate(prefab).Spawn(parent);
         }
 
         public static void Prewarm(GameObject prefab, int count, int maxSize = DefaultMaxSize)

@@ -38,7 +38,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
         private readonly Dictionary<string, Layer> layers = new();
 
         public int LayerCount => layers.Count;
-        public float EffectiveScale => CalculateEffectiveScale();
+        public float EffectiveScale => CalculateEffectiveScale(out _);
 
         public void SetLayer(string key, float scale, int priority = 0)
         {
@@ -88,8 +88,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             if (layers.Count == 0)
                 return Array.Empty<TimeScaleLayerSnapshot>();
 
-            int highestPriority = GetHighestPriority();
-            float effectiveScale = CalculateEffectiveScale();
+            float effectiveScale = CalculateEffectiveScale(out int highestPriority);
             var snapshots = new TimeScaleLayerSnapshot[layers.Count];
             int index = 0;
 
@@ -114,28 +113,26 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             ApplyTimeScale(1f);
         }
 
-        protected override void OnDispose()
-        {
-            layers.Clear();
-            ApplyTimeScale(1f);
-        }
+        protected override void OnDispose() => ClearLayers();
 
         private void Apply()
         {
-            ApplyTimeScale(CalculateEffectiveScale());
+            ApplyTimeScale(EffectiveScale);
         }
 
-        private float CalculateEffectiveScale()
+        private float CalculateEffectiveScale(out int highestPriority)
         {
-            int highestPriority = int.MinValue;
+            highestPriority = int.MinValue;
             float scale = 1f;
+            bool hasLayer = false;
 
             foreach (Layer layer in layers.Values)
             {
-                if (layer.Priority > highestPriority)
+                if (layer.Priority > highestPriority || !hasLayer)
                 {
                     highestPriority = layer.Priority;
                     scale = layer.Scale;
+                    hasLayer = true;
                 }
                 else if (layer.Priority == highestPriority && layer.Scale < scale)
                 {
@@ -146,23 +143,11 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             return scale;
         }
 
-        private int GetHighestPriority()
-        {
-            int highestPriority = int.MinValue;
-            foreach (Layer layer in layers.Values)
-            {
-                if (layer.Priority > highestPriority)
-                    highestPriority = layer.Priority;
-            }
-
-            return highestPriority;
-        }
-
         private static void ApplyTimeScale(float scale)
         {
             scale = Mathf.Max(0f, scale);
             if (!Mathf.Approximately(Time.timeScale, scale))
-                Time.timeScale = scale;
+                TimeScaleOutput.Set(scale);
         }
     }
 }

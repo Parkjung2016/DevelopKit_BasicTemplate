@@ -1,10 +1,16 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime
 {
-    public class InterfaceReferenceUtil
+#if UNITY_6000_5_OR_NEWER
+    [AutoStaticsCleanup]
+#endif
+    public partial class InterfaceReferenceUtil
     {
         static GUIStyle labelStyle;
 

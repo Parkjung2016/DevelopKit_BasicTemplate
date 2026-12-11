@@ -158,6 +158,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.Tests
         public void OnUpdate() => ComponentManagerTestLog.Calls.Add("Other.Update");
     }
 
+#if UNITY_6000_5_OR_NEWER
+    // 테스트가 시작될 때마다 로그를 비웁니다.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     internal static class ComponentManagerTestLog
     {
         internal static readonly List<string> Calls = new();

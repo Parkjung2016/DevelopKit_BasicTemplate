@@ -2,13 +2,19 @@
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime
 {
     /// <summary>
     /// Owner 하위의 오브젝트 컴포넌트를 수집하고 정해진 순서로 초기화와 Update를 전달합니다.
     /// </summary>
-    public class ComponentManager
+#if UNITY_6000_5_OR_NEWER
+    [AutoStaticsCleanup]
+#endif
+    public partial class ComponentManager
     {
         private readonly struct OrderedComponent
         {

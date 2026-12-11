@@ -18,7 +18,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             get
             {
                 if (instance == null)
-                    instance = FindOrCreate();
+                    instance = SingletonComponent.FindOrCreate<T>();
 
                 return instance;
             }
@@ -29,7 +29,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
         public static bool TryGetInstance(out T value)
         {
             if (instance == null)
-                instance = FindAnyObjectByType<T>(FindObjectsInactive.Include);
+                instance = SingletonComponent.Find<T>();
 
             value = instance;
             return value != null;
@@ -58,14 +58,5 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
                 instance = null;
         }
 
-        private static T FindOrCreate()
-        {
-            T found = FindAnyObjectByType<T>(FindObjectsInactive.Include);
-            if (found != null)
-                return found;
-
-            var gameObject = new GameObject($"[{typeof(T).Name}]");
-            return gameObject.AddComponent<T>();
-        }
     }
 }

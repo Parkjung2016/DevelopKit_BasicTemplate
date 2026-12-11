@@ -73,6 +73,34 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.Tests
             CollectionAssert.AreEqual(new[] { 4, 5, 6 }, values);
         }
 
+        [Test]
+        public void TimeScaleLayers_UseLowestScaleAtHighestPriority()
+        {
+            var manager = new TimeScaleLayerManager();
+            float originalScale = Time.timeScale;
+            try
+            {
+                manager.SetLayer("Fast", 2f, int.MinValue);
+                Assert.That(manager.EffectiveScale, Is.EqualTo(2f));
+
+                manager.SetLayer("Slow", 0.5f, 1);
+                manager.SetLayer("Pause", 0f, 1);
+                Assert.That(manager.EffectiveScale, Is.Zero);
+
+                TimeScaleLayerSnapshot[] snapshots = manager.GetLayerSnapshots();
+                Assert.That(System.Array.Find(snapshots, layer => layer.Key == "Pause").IsEffective, Is.True);
+                Assert.That(System.Array.Find(snapshots, layer => layer.Key == "Slow").IsEffective, Is.False);
+
+                manager.RemoveLayer("Pause");
+                Assert.That(manager.EffectiveScale, Is.EqualTo(0.5f));
+            }
+            finally
+            {
+                manager.ClearLayers();
+                Time.timeScale = originalScale;
+            }
+        }
+
         private GameObject Create(string name, Transform parent = null)
         {
             var gameObject = new GameObject(name);

@@ -1,11 +1,18 @@
 ﻿using System.Collections.Generic;
 
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
+
 namespace PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem
 {
-    public static class CollectionPool<TCollection, TItem>
+#if UNITY_6000_5_OR_NEWER
+    [AutoStaticsCleanup]
+#endif
+    public static partial class CollectionPool<TCollection, TItem>
         where TCollection : class, ICollection<TItem>, new()
     {
-        private static readonly Pool<TCollection> Pool = new(
+        private static Pool<TCollection> Pool = new(
             create: static () => new TCollection(),
             onReturn: static collection => collection.Clear(),
             initialCapacity: 1,

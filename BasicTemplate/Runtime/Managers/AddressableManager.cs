@@ -68,21 +68,8 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
 
         public T Instantiate<T>(string key, Transform parent = null, bool usePool = false) where T : Component
         {
-            var prefab = Load<GameObject>(key);
-
-            if (!prefab)
-            {
-                if (IsDebugging)
-                    CDebug.LogError($"Failed to load prefab : {key}");
-                return null;
-            }
-
-            GameObject prefabInstantiate = usePool
-                ? PrefabPool.Spawn(prefab, parent)
-                : Object.Instantiate(prefab, parent);
-            T comp = prefabInstantiate.GetOrAddComponent<T>();
-            comp.gameObject.name = prefab.name;
-            return comp;
+            GameObject instance = Instantiate(key, parent, usePool);
+            return instance != null ? instance.GetOrAddComponent<T>() : null;
         }
 
         public GameObject Instantiate(string key, Transform parent = null, bool usePool = false)
@@ -249,20 +236,32 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             string loadKey = IsSpriteKey(key) ? ToSpriteLoadKey(key) : key;
 
             AsyncOperationHandle<T> asyncOperation = Addressables.LoadAssetAsync<T>(loadKey);
-            await asyncOperation.ToUniTask(cancellationToken: cancellationToken);
-
-            if (asyncOperation.Status != AsyncOperationStatus.Succeeded)
+            bool cached = false;
+            try
             {
-                if (IsDebugging)
-                    CDebug.LogError($"Failed to load asset: {key}");
-                return null;
+                await asyncOperation.ToUniTask(cancellationToken: cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                T result = asyncOperation.Result;
+                if (asyncOperation.Status != AsyncOperationStatus.Succeeded || result == null)
+                {
+                    if (IsDebugging)
+                        CDebug.LogError($"Failed to load asset: {key}");
+                    return null;
+                }
+
+                // 캐시에 등록된 로드 핸들만 보관합니다.
+                cached = resourcesByName.TryAdd(key, new LoadedResource(result, asyncOperation));
+                if (cached)
+                    return result;
+
+                return ResolveAsset<T>(resourcesByName[key]);
             }
-
-            T result = asyncOperation.Result;
-
-            resourcesByName.TryAdd(key, new LoadedResource(result, asyncOperation));
-
-            return result;
+            finally
+            {
+                if (!cached)
+                    ReleaseHandle(asyncOperation);
+            }
         }
 
         public AddressableLoadAllRequest<T> LoadAllAsync<T>(string label) where T : Object =>
@@ -284,11 +283,11 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
 
             int totalCount = 0;
             int loadedCount = 0;
+            AsyncOperationHandle<IList<IResourceLocation>> locationsHandle = default;
 
             try
             {
-                AsyncOperationHandle<IList<IResourceLocation>> locationsHandle =
-                    Addressables.LoadResourceLocationsAsync(label, typeof(T));
+                locationsHandle = Addressables.LoadResourceLocationsAsync(label, typeof(T));
                 await locationsHandle.ToUniTask();
 
                 if (locationsHandle.Status != AsyncOperationStatus.Succeeded ||
@@ -332,6 +331,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
                 onFailed?.Invoke(label, exception);
                 throw;
             }
+            finally
+            {
+                ReleaseHandle(locationsHandle);
+            }
 
             async UniTask LoadLocationAsync(IResourceLocation location)
             {
@@ -358,10 +361,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             if (label == null)
                 return false;
 
+            AsyncOperationHandle<IList<IResourceLocation>> locationsHandle = default;
             try
             {
-                AsyncOperationHandle<IList<IResourceLocation>> locationsHandle =
-                    Addressables.LoadResourceLocationsAsync(label);
+                locationsHandle = Addressables.LoadResourceLocationsAsync(label);
                 await locationsHandle.ToUniTask();
 
                 if (locationsHandle.Status != AsyncOperationStatus.Succeeded ||
@@ -381,23 +384,45 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
                     CDebug.LogWarning($"Skipping dependency download for invalid label '{label}': {e.Message}");
                 return false;
             }
+            finally
+            {
+                ReleaseHandle(locationsHandle);
+            }
         }
 
         private static async UniTask<bool> EnsureDependenciesDownloadedAsync(object label)
         {
             AsyncOperationHandle<long> sizeHandle = Addressables.GetDownloadSizeAsync(label);
-            await sizeHandle.ToUniTask();
+            try
+            {
+                await sizeHandle.ToUniTask();
+                if (sizeHandle.Status != AsyncOperationStatus.Succeeded)
+                    return false;
 
-            if (sizeHandle.Status != AsyncOperationStatus.Succeeded)
-                return false;
+                if (sizeHandle.Result <= 0)
+                    return true;
+            }
+            finally
+            {
+                ReleaseHandle(sizeHandle);
+            }
 
-            if (sizeHandle.Result <= 0)
-                return true;
+            AsyncOperationHandle downloadHandle = Addressables.DownloadDependenciesAsync(label, autoReleaseHandle: false);
+            try
+            {
+                await downloadHandle.ToUniTask();
+                return downloadHandle.Status == AsyncOperationStatus.Succeeded;
+            }
+            finally
+            {
+                ReleaseHandle(downloadHandle);
+            }
+        }
 
-            AsyncOperationHandle downloadHandle = Addressables.DownloadDependenciesAsync(label, true);
-            await downloadHandle.ToUniTask();
-
-            return downloadHandle.Status == AsyncOperationStatus.Succeeded;
+        private static void ReleaseHandle(AsyncOperationHandle handle)
+        {
+            if (handle.IsValid())
+                Addressables.Release(handle);
         }
 
         #endregion

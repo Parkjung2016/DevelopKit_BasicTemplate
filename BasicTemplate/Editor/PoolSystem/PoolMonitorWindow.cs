@@ -3,10 +3,16 @@ using PJDev.DevelopKit.BasicTemplate.Runtime.PoolSystem;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
 {
-    public sealed class PoolMonitorWindow : EditorWindow
+#if UNITY_6000_5_OR_NEWER
+    [AutoStaticsCleanup]
+#endif
+    public sealed partial class PoolMonitorWindow : EditorWindow
     {
         private const string StyleGuid = "321484bb34de4f2da38b576b6cecc20d";
         private static StyleSheet cachedStyleSheet;

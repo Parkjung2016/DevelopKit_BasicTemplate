@@ -1,10 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_6000_5_OR_NEWER
+using Unity.Scripting.LifecycleManagement;
+#endif
 
 namespace PJDev.DevelopKit.BasicTemplate.Runtime
 {
-    public static class RendererExtensions
+#if UNITY_6000_5_OR_NEWER
+    [AutoStaticsCleanup]
+#endif
+    public static partial class RendererExtensions
     {
         private static readonly List<Material> MaterialBuffer = new();
 
