@@ -35,7 +35,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         public static void ShowWindow()
         {
             var window = GetWindow<CDebugTagFilterWindow>("CDebug Tags");
-            window.minSize = new Vector2(420f, 540f);
+            window.minSize = new Vector2(320f, 340f);
         }
 
         private void OnEnable()
@@ -48,6 +48,8 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         {
             rootVisualElement.Clear();
             rootVisualElement.style.flexGrow = 1;
+            rootVisualElement.UnregisterCallback<KeyDownEvent>(OnKeyDown);
+            rootVisualElement.RegisterCallback<KeyDownEvent>(OnKeyDown);
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { style = { flexGrow = 1 } };
             rootVisualElement.Add(scroll);
@@ -80,13 +82,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.marginBottom = 4;
 
-            var subtitle = new Label("태그 정의와 Console 필터를 한 곳에서 관리합니다.");
-            subtitle.style.fontSize = 11;
-            subtitle.style.whiteSpace = WhiteSpace.Normal;
-            subtitle.style.color = new Color(0.65f, 0.65f, 0.65f);
-
             textBlock.Add(title);
-            textBlock.Add(subtitle);
 
             tagCountLabel = new Label("0 tags");
             tagCountLabel.style.fontSize = 11;
@@ -122,11 +118,13 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         {
             var group = CDebugTagFilterUIStyles.CreateGroup(
                 "Tag Definition",
-                "추가/삭제는 임시 반영 · Save Tags 시 enum 생성",
+                string.Empty,
                 out VisualElement body);
 
             var inputRow = CDebugTagFilterUIStyles.CreateHorizontalRow();
             newTagField = new TextField("New Tag") { style = { flexGrow = 1, marginRight = 8 } };
+            newTagField.style.minWidth = 140;
+            newTagField.labelElement.style.minWidth = 56;
             var addButton = CDebugTagFilterUIStyles.CreateButton("Add");
             addButton.clicked += AddPendingTag;
             inputRow.Add(newTagField);
@@ -171,7 +169,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         {
             var group = CDebugTagFilterUIStyles.CreateGroup(
                 "Console Filter",
-                "Play Mode에서 선택한 태그의 CDebug 로그만 출력",
+                string.Empty,
                 out VisualElement body);
 
             filterEnabledToggle = new Toggle("Enable Tag Filter");
@@ -209,6 +207,26 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
 
             body.Add(filterContent);
             parent.Add(group);
+        }
+
+        private void OnKeyDown(KeyDownEvent evt)
+        {
+            if (!evt.actionKey)
+                return;
+
+            if (evt.keyCode == KeyCode.S && HasPendingChanges)
+                SaveTagChanges();
+            else if (evt.keyCode == KeyCode.F)
+            {
+                if (filterEnabledToggle.value)
+                    filterSearchField.Focus();
+                else
+                    newTagField.Focus();
+            }
+            else
+                return;
+
+            evt.StopPropagation();
         }
 
         private static void CreateListScrollView(VisualElement parent, out VisualElement content)

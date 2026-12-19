@@ -15,23 +15,28 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         private VisualElement listContent;
         private Label emptyLabel;
         private Toggle autoRefreshToggle;
+        private Button clearButton;
+        private TimeScaleLayerManager shownManager;
+        private int shownRevision = -1;
         private double nextRefreshTime;
 
         [MenuItem("PJDev/Time Scale/Layer Viewer", priority = 120)]
         public static void Open()
         {
             var window = GetWindow<TimeScaleLayerViewerWindow>("Time Scale Layers");
-            window.minSize = new Vector2(360f, 360f);
+            window.minSize = new Vector2(320f, 300f);
         }
 
         private void OnEnable()
         {
             EditorApplication.update += OnEditorUpdate;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
 
         private void OnDisable()
         {
             EditorApplication.update -= OnEditorUpdate;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
         }
 
         public void CreateGUI()
@@ -42,13 +47,18 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                 ? new Color(0.16f, 0.16f, 0.16f)
                 : new Color(0.86f, 0.86f, 0.86f);
 
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { style = { flexGrow = 1 } };
             var root = new VisualElement { style = { flexGrow = 1 } };
             CDebugTagFilterUIStyles.ApplyRootPadding(root);
-            rootVisualElement.Add(root);
+            scroll.Add(root);
+            rootVisualElement.Add(scroll);
+            rootVisualElement.UnregisterCallback<KeyDownEvent>(OnKeyDown);
+            rootVisualElement.RegisterCallback<KeyDownEvent>(OnKeyDown);
 
             BuildHeader(root);
             BuildSummary(root);
             BuildLayerList(root);
+            shownRevision = -1;
             Refresh();
         }
 
@@ -74,17 +84,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                     marginBottom = 3
                 }
             };
-            var subtitle = new Label("Runtime TimeScaleLayerManager 상태를 실시간으로 확인합니다.")
-            {
-                style =
-                {
-                    fontSize = 11,
-                    whiteSpace = WhiteSpace.Normal,
-                    color = new Color(0.65f, 0.65f, 0.65f)
-                }
-            };
             titleBlock.Add(title);
-            titleBlock.Add(subtitle);
 
             var actions = new VisualElement
             {
@@ -99,18 +99,23 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             autoRefreshToggle.style.height = 24;
             autoRefreshToggle.style.marginRight = 8;
             autoRefreshToggle.style.marginBottom = 6;
+            autoRefreshToggle.RegisterValueChangedCallback(evt => { if (evt.newValue) Refresh(); });
             actions.Add(autoRefreshToggle);
 
             var refreshButton = CreateHeaderButton("Refresh");
+            refreshButton.tooltip = "Refresh (F5)";
             refreshButton.clicked += Refresh;
             actions.Add(refreshButton);
 
-            var clearButton = CreateHeaderButton("Clear Layers");
+            clearButton = CreateHeaderButton("Clear Layers");
             clearButton.tooltip = "모든 TimeScale 레이어를 제거하고 Time.timeScale을 1로 되돌립니다.";
             clearButton.clicked += () =>
             {
-                TimeScaleLayerManager.Instance.ClearLayers();
-                Refresh();
+                if (EditorApplication.isPlaying && TimeScaleLayerManager.TryGetInstance(out var manager))
+                {
+                    manager.ClearLayers();
+                    Refresh();
+                }
             };
             actions.Add(clearButton);
 
@@ -128,7 +133,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             button.style.marginBottom = 6;
             button.style.paddingLeft = 8;
             button.style.paddingRight = 8;
-            button.style.flexShrink = 1;
+            button.style.flexShrink = 0;
             return button;
         }
         private void BuildSummary(VisualElement parent)
@@ -144,8 +149,8 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             };
 
             playModeLabel = AddMetric(grid, "Mode", "Edit");
-            timeScaleLabel = AddMetric(grid, "Unity Time.timeScale", "1.000");
-            effectiveScaleLabel = AddMetric(grid, "Manager Effective", "1.000");
+            timeScaleLabel = AddMetric(grid, "Unity Scale", "1.000");
+            effectiveScaleLabel = AddMetric(grid, "Layer Scale", "1.000");
             layerCountLabel = AddMetric(grid, "Layers", "0");
             parent.Add(grid);
         }
@@ -155,7 +160,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             VisualElement body;
             var group = CDebugTagFilterUIStyles.CreateGroup(
                 "Active Layers",
-                "우선순위가 가장 높은 레이어들 중 가장 낮은 Scale 값이 최종 Time.timeScale로 적용됩니다.",
+                string.Empty,
                 out body);
 
             AddListHeader(body);
@@ -260,30 +265,39 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             row.style.borderBottomWidth = 1;
             row.style.borderBottomColor = CDebugTagFilterUIStyles.BorderColor;
             AddCell(row, "Key", 1f, true);
-            AddCell(row, "Scale", 74f, true);
-            AddCell(row, "Priority", 74f, true);
-            AddCell(row, "Applied", 70f, true);
+            AddCell(row, "Scale", 52f, true);
+            AddCell(row, "Priority", 55f, true);
+            AddCell(row, "Applied", 52f, true);
             parent.Add(row);
         }
 
         private void Refresh()
         {
-            TimeScaleLayerManager manager = TimeScaleLayerManager.Instance;
-            TimeScaleLayerSnapshot[] snapshots = manager.GetLayerSnapshots();
-            Array.Sort(snapshots, CompareSnapshots);
+            if (listContent == null)
+                return;
 
+            TimeScaleLayerManager.TryGetInstance(out var manager);
             playModeLabel.text = EditorApplication.isPlaying ? "Play" : "Edit";
             timeScaleLabel.text = Time.timeScale.ToString("0.###");
-            effectiveScaleLabel.text = manager.EffectiveScale.ToString("0.###");
-            layerCountLabel.text = snapshots.Length.ToString();
+            int count = manager?.LayerCount ?? 0;
+            clearButton.SetEnabled(EditorApplication.isPlaying && count > 0);
+            int revision = manager?.LayerRevision ?? 0;
+            if (ReferenceEquals(shownManager, manager) && shownRevision == revision)
+                return;
 
+            shownManager = manager;
+            shownRevision = revision;
+            effectiveScaleLabel.text = (manager?.EffectiveScale ?? 1f).ToString("0.###");
+            layerCountLabel.text = count.ToString();
             listContent.Clear();
-            if (snapshots.Length == 0)
+            if (count == 0)
             {
                 listContent.Add(emptyLabel);
                 return;
             }
 
+            TimeScaleLayerSnapshot[] snapshots = manager.GetLayerSnapshots();
+            Array.Sort(snapshots, CompareSnapshots);
             for (int i = 0; i < snapshots.Length; i++)
                 listContent.Add(CreateLayerRow(snapshots[i], i));
         }
@@ -298,9 +312,9 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                     : CDebugTagFilterUIStyles.ListBackground;
 
             AddCell(row, snapshot.Key, 1f, false);
-            AddCell(row, snapshot.Scale.ToString("0.###"), 74f, false);
-            AddCell(row, snapshot.Priority.ToString(), 74f, false);
-            AddCell(row, snapshot.IsEffective ? "Yes" : "", 70f, false);
+            AddCell(row, snapshot.Scale.ToString("0.###"), 52f, false);
+            AddCell(row, snapshot.Priority.ToString(), 55f, false);
+            AddCell(row, snapshot.IsEffective ? "Yes" : "", 52f, false);
             return row;
         }
 
@@ -327,16 +341,17 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                 {
                     fontSize = header ? 10 : 11,
                     unityFontStyleAndWeight = header ? FontStyle.Bold : FontStyle.Normal,
-                    color = header ? new Color(0.7f, 0.7f, 0.7f) : Color.white,
+                    whiteSpace = WhiteSpace.NoWrap,
                     overflow = Overflow.Hidden,
                     textOverflow = TextOverflow.Ellipsis
                 }
             };
+            label.tooltip = text;
 
             if (widthOrGrow <= 1f)
             {
                 label.style.flexGrow = widthOrGrow;
-                label.style.minWidth = 120;
+                label.style.minWidth = 0;
             }
             else
             {
@@ -346,6 +361,17 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             }
 
             row.Add(label);
+        }
+
+        private void OnPlayModeChanged(PlayModeStateChange _) => Refresh();
+
+        private void OnKeyDown(KeyDownEvent evt)
+        {
+            if (evt.keyCode != KeyCode.F5)
+                return;
+
+            Refresh();
+            evt.StopPropagation();
         }
 
         private static int CompareSnapshots(TimeScaleLayerSnapshot a, TimeScaleLayerSnapshot b)

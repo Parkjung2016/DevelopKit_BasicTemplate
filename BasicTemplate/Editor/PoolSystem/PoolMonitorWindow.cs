@@ -28,7 +28,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
         {
             var window = GetWindow<PoolMonitorWindow>();
             window.titleContent = new GUIContent("Pool Monitor");
-            window.minSize = new Vector2(520f, 300f);
+            window.minSize = new Vector2(380f, 260f);
             window.Show();
         }
 

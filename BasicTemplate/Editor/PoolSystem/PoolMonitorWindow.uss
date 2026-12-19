@@ -15,11 +15,16 @@
 
 .pool-status {
     flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: rgb(190, 190, 190);
 }
 
 .pool-button {
     min-width: 96px;
+    flex-shrink: 0;
     height: 23px;
 }
 
@@ -40,7 +45,8 @@
 .pool-prefab-cell,
 .pool-header > #prefab {
     flex-grow: 1;
-    min-width: 180px;
+    min-width: 0;
+    flex-basis: 0;
     flex-direction: row;
     align-items: center;
     padding-left: 8px;
@@ -55,10 +61,14 @@
 
 .pool-name {
     flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .number {
-    width: 72px;
-    min-width: 56px;
-    unity-text-align: middle-center;
+    width: 60px;
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
 }

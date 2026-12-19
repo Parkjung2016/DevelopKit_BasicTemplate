@@ -101,6 +101,37 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime.Tests
             }
         }
 
+        [Test]
+        public void TimeScaleLayers_RevisionChangesOnlyWhenLayerDataChanges()
+        {
+            var manager = new TimeScaleLayerManager();
+            float originalScale = Time.timeScale;
+            try
+            {
+                manager.SetLayer("Slow", 0.5f);
+                Assert.That(manager.LayerRevision, Is.EqualTo(1));
+
+                manager.SetLayer("Slow", 0.5f);
+                manager.RemoveLayer("Missing");
+                Assert.That(manager.LayerRevision, Is.EqualTo(1));
+
+                manager.SetLayer("Slow", 0.5f, 1);
+                Assert.That(manager.LayerRevision, Is.EqualTo(2));
+                manager.RemoveLayer("Slow");
+                Assert.That(manager.LayerRevision, Is.EqualTo(3));
+
+                manager.SetLayer("Slow", 0.5f);
+                manager.ClearLayers();
+                manager.ClearLayers();
+                Assert.That(manager.LayerRevision, Is.EqualTo(5));
+            }
+            finally
+            {
+                manager.ClearLayers();
+                Time.timeScale = originalScale;
+            }
+        }
+
         private GameObject Create(string name, Transform parent = null)
         {
             var gameObject = new GameObject(name);

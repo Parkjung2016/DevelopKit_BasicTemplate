@@ -80,7 +80,8 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             descLabel.style.color = new Color(0.65f, 0.65f, 0.65f);
 
             header.Add(titleLabel);
-            header.Add(descLabel);
+            if (!string.IsNullOrEmpty(description))
+                header.Add(descLabel);
 
             body = new VisualElement();
             body.style.paddingTop = 12;
@@ -157,6 +158,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         {
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
+            row.style.flexWrap = Wrap.Wrap;
             row.style.alignItems = Align.FlexEnd;
             row.style.marginBottom = 10;
             return row;
@@ -167,6 +169,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             var button = new Button { text = text };
             button.style.height = 26;
             button.style.minWidth = 72;
+            button.style.flexShrink = 0;
             button.style.borderTopLeftRadius = 4;
             button.style.borderTopRightRadius = 4;
             button.style.borderBottomLeftRadius = 4;

@@ -38,6 +38,8 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
         private readonly Dictionary<string, Layer> layers = new();
 
         public int LayerCount => layers.Count;
+        /// <summary>레이어 목록이나 값이 변경되면 증가합니다.</summary>
+        public int LayerRevision { get; private set; }
         public float EffectiveScale => CalculateEffectiveScale(out _);
 
         public void SetLayer(string key, float scale, int priority = 0)
@@ -54,6 +56,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             }
 
             layers[key] = layer;
+            LayerRevision++;
             Apply();
         }
 
@@ -62,6 +65,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
             if (string.IsNullOrWhiteSpace(key) || !layers.Remove(key))
                 return false;
 
+            LayerRevision++;
             Apply();
             return true;
         }
@@ -109,6 +113,9 @@ namespace PJDev.DevelopKit.BasicTemplate.Runtime
 
         public void ClearLayers()
         {
+            if (layers.Count > 0)
+                LayerRevision++;
+
             layers.Clear();
             ApplyTimeScale(1f);
         }
