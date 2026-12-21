@@ -1,6 +1,6 @@
 .pool-monitor {
     flex-grow: 1;
-    background-color: rgb(42, 42, 42);
+    background-color: #202225;
 }
 
 .pool-toolbar {
@@ -11,6 +11,7 @@
     padding-right: 8px;
     border-bottom-width: 1px;
     border-bottom-color: rgb(70, 70, 70);
+    background-color: #272a2e;
 }
 
 .pool-status {
@@ -50,3 +51,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.pool-monitor.pool-light { background-color: #e4e7eb; }
+.pool-light .pool-toolbar { background-color: #d8dde4; border-bottom-color: #aeb8c5; }
+.pool-light .pool-status { color: #4f5f70; }
+.pool-monitor .unity-collection-view__item--selected { background-color: #29486e; color: #ffffff; }
+.pool-light .unity-collection-view__item--selected { background-color: #c0d4f0; color: #152d4e; }

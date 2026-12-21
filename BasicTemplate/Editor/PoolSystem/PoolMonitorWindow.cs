@@ -36,9 +36,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
         {
             rootVisualElement.Clear();
             rootVisualElement.AddToClassList("pool-monitor");
+            rootVisualElement.EnableInClassList("pool-light", !EditorGUIUtility.isProSkin);
 
             StyleSheet style = GetStyleSheet();
-            if (style != null)
+            if (style != null && !rootVisualElement.styleSheets.Contains(style))
                 rootVisualElement.styleSheets.Add(style);
 
             rootVisualElement.Add(BuildToolbar());

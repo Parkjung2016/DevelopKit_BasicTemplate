@@ -6,17 +6,21 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
 {
     internal static class CDebugTagFilterUIStyles
     {
+        internal static Color WindowBackground => EditorGUIUtility.isProSkin
+            ? new Color32(32, 34, 37, 255)
+            : new Color32(228, 231, 235, 255);
+
         internal static Color BorderColor => EditorGUIUtility.isProSkin
-            ? new Color(0.18f, 0.18f, 0.18f)
-            : new Color(0.6f, 0.6f, 0.6f);
+            ? new Color32(65, 70, 80, 255)
+            : new Color32(174, 184, 197, 255);
 
         internal static Color GroupBackground => EditorGUIUtility.isProSkin
-            ? new Color(0.21f, 0.21f, 0.21f)
-            : new Color(0.88f, 0.88f, 0.88f);
+            ? new Color32(39, 42, 46, 255)
+            : new Color32(237, 240, 244, 255);
 
         internal static Color GroupHeaderBackground => EditorGUIUtility.isProSkin
-            ? new Color(0.26f, 0.26f, 0.26f)
-            : new Color(0.82f, 0.82f, 0.82f);
+            ? new Color32(48, 53, 60, 255)
+            : new Color32(216, 221, 228, 255);
 
         internal static Color ListBackground => EditorGUIUtility.isProSkin
             ? new Color(0.17f, 0.17f, 0.17f)
@@ -26,9 +30,11 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             ? new Color(0.24f, 0.24f, 0.24f)
             : new Color(0.96f, 0.96f, 0.96f);
 
-        internal static Color PendingHighlight => new Color(0.95f, 0.78f, 0.35f);
-        internal static Color PrimaryButton => new Color(0.23f, 0.47f, 0.77f);
-        internal static Color PrimaryButtonDirty => new Color(0.18f, 0.41f, 0.70f);
+        internal static Color PendingHighlight => EditorGUIUtility.isProSkin
+            ? new Color(0.95f, 0.78f, 0.35f)
+            : new Color32(112, 74, 25, 255);
+        internal static Color PrimaryButton => new Color32(40, 88, 132, 255);
+        internal static Color PrimaryButtonDirty => new Color32(36, 83, 135, 255);
         internal static Color WarningBackground => EditorGUIUtility.isProSkin
             ? new Color(0.35f, 0.28f, 0.10f)
             : new Color(1f, 0.95f, 0.78f);
@@ -39,6 +45,15 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
             element.style.paddingBottom = 16;
             element.style.paddingLeft = 14;
             element.style.paddingRight = 14;
+        }
+
+        internal static void SetFilterSelection(Toggle toggle, bool selected)
+        {
+            bool dark = EditorGUIUtility.isProSkin;
+            toggle.style.backgroundColor = selected
+                ? new StyleColor(dark ? new Color32(41, 72, 110, 255) : new Color32(192, 212, 240, 255))
+                : StyleKeyword.Null;
+            toggle.style.unityFontStyleAndWeight = selected ? FontStyle.Bold : FontStyle.Normal;
         }
 
         internal static VisualElement CreateGroup(string title, string description, out VisualElement body)

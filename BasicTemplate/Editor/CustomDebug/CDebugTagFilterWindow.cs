@@ -48,6 +48,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
         {
             rootVisualElement.Clear();
             rootVisualElement.style.flexGrow = 1;
+            rootVisualElement.style.backgroundColor = CDebugTagFilterUIStyles.WindowBackground;
             rootVisualElement.UnregisterCallback<KeyDownEvent>(OnKeyDown);
             rootVisualElement.RegisterCallback<KeyDownEvent>(OnKeyDown);
 
@@ -172,7 +173,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                 string.Empty,
                 out VisualElement body);
 
-            filterEnabledToggle = new Toggle("Enable Tag Filter");
+            filterEnabledToggle = new Toggle { text = "Enable Tag Filter" };
             filterEnabledToggle.style.marginBottom = 10;
             filterEnabledToggle.RegisterValueChangedCallback(_ => OnFilterEnabledChanged());
             body.Add(filterEnabledToggle);
@@ -300,10 +301,12 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
 
             foreach (var tag in visibleTags)
             {
-                var toggle = new Toggle(tag)
+                var toggle = new Toggle
                 {
+                    text = tag,
                     value = EditorPrefs.GetBool(GetTagEnabledKey(tag), false)
                 };
+                CDebugTagFilterUIStyles.SetFilterSelection(toggle, toggle.value);
                 toggle.style.marginBottom = 2;
                 toggle.style.paddingTop = 2;
                 toggle.style.paddingBottom = 2;
@@ -316,6 +319,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors
                 toggle.RegisterValueChangedCallback(evt =>
                 {
                     EditorPrefs.SetBool(GetTagEnabledKey(tag), evt.newValue);
+                    CDebugTagFilterUIStyles.SetFilterSelection(toggle, evt.newValue);
                     RefreshFilterWarning(visibleTags);
                 });
 
