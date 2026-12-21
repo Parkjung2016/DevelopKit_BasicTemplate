@@ -19,7 +19,7 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
 
         private readonly List<PrefabPoolStats> stats = new();
 
-        private ListView list;
+        private MultiColumnListView list;
         private Label status;
         private Button clearButton;
 
@@ -42,18 +42,28 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
                 rootVisualElement.styleSheets.Add(style);
 
             rootVisualElement.Add(BuildToolbar());
-            rootVisualElement.Add(BuildHeader());
-
-            list = new ListView
+            list = new MultiColumnListView
             {
                 itemsSource = stats,
                 fixedItemHeight = 34f,
                 virtualizationMethod = CollectionVirtualizationMethod.FixedHeight,
                 selectionType = SelectionType.Single,
-                makeItem = MakeRow,
-                bindItem = BindRow,
-                style = { flexGrow = 1f }
+                style = { flexGrow = 1f, minHeight = 0 }
             };
+            list.columns.Add(new Column
+            {
+                name = "prefab",
+                title = "Prefab",
+                minWidth = 100,
+                stretchable = true,
+                resizable = false,
+                makeCell = MakePrefabCell,
+                bindCell = BindPrefabCell
+            });
+            AddCountColumn("Active", value => value.CountActive);
+            AddCountColumn("Inactive", value => value.CountInactive);
+            AddCountColumn("Total", value => value.CountAll);
+            AddCountColumn("Max", value => value.MaxSize);
             list.itemsChosen += selection =>
             {
                 foreach (object item in selection)
@@ -101,23 +111,23 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
             return toolbar;
         }
 
-        private static VisualElement BuildHeader()
+        private void AddCountColumn(string title, System.Func<PrefabPoolStats, int> getValue)
         {
-            var row = new VisualElement();
-            row.AddToClassList("pool-header");
-            row.Add(CreateLabel("Prefab", "prefab"));
-            row.Add(CreateLabel("Active", "number"));
-            row.Add(CreateLabel("Inactive", "number"));
-            row.Add(CreateLabel("Total", "number"));
-            row.Add(CreateLabel("Max", "number"));
-            return row;
+            list.columns.Add(new Column
+            {
+                name = title,
+                title = title,
+                width = 60,
+                minWidth = 60,
+                resizable = false,
+                makeHeader = () => CreateCountLabel(title),
+                makeCell = () => CreateCountLabel(string.Empty),
+                bindCell = (cell, index) => ((Label)cell).text = getValue(stats[index]).ToString()
+            });
         }
 
-        private static VisualElement MakeRow()
+        private static VisualElement MakePrefabCell()
         {
-            var row = new VisualElement();
-            row.AddToClassList("pool-row");
-
             var prefabCell = new VisualElement();
             prefabCell.AddToClassList("pool-prefab-cell");
 
@@ -132,33 +142,23 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
             var name = new Label { name = "prefab" };
             name.AddToClassList("pool-name");
             prefabCell.Add(name);
-            row.Add(prefabCell);
-
-            row.Add(CreateLabel(string.Empty, "number", "active"));
-            row.Add(CreateLabel(string.Empty, "number", "inactive"));
-            row.Add(CreateLabel(string.Empty, "number", "total"));
-            row.Add(CreateLabel(string.Empty, "number", "max"));
-            return row;
+            return prefabCell;
         }
 
-        private void BindRow(VisualElement row, int index)
+        private void BindPrefabCell(VisualElement cell, int index)
         {
             if (index < 0 || index >= stats.Count)
                 return;
 
             PrefabPoolStats value = stats[index];
-            row.Q<Label>("prefab").text =
+            cell.Q<Label>("prefab").text =
                 value.Prefab != null ? value.Prefab.name : "Missing Prefab";
-            row.Q<Label>("active").text = value.CountActive.ToString();
-            row.Q<Label>("inactive").text = value.CountInactive.ToString();
-            row.Q<Label>("total").text = value.CountAll.ToString();
-            row.Q<Label>("max").text = value.MaxSize.ToString();
 
-            Image icon = row.Q<Image>("icon");
+            Image icon = cell.Q<Image>("icon");
             icon.image = value.Prefab != null
                 ? AssetPreview.GetMiniThumbnail(value.Prefab)
                 : null;
-            row.tooltip = value.Prefab != null
+            cell.tooltip = value.Prefab != null
                 ? AssetDatabase.GetAssetPath(value.Prefab)
                 : string.Empty;
         }
@@ -208,12 +208,10 @@ namespace PJDev.DevelopKit.BasicTemplate.Editors.PoolSystem
             Refresh();
         }
 
-        private static Label CreateLabel(string text, string className, string name = null)
+        private static Label CreateCountLabel(string text) => new(text)
         {
-            var label = new Label(text) { name = name };
-            label.AddToClassList(className);
-            return label;
-        }
+            style = { flexGrow = 1, unityTextAlign = TextAnchor.MiddleCenter, marginLeft = 0, marginRight = 0 }
+        };
     }
 
     [CustomEditor(typeof(PrefabPoolSettingsSO))]
